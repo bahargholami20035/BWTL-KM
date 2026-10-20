@@ -40,9 +40,10 @@ last three are local cleaned arrays and are not generated automatically.
 | Poker | 1,025,010 × 10 | 1,025,010 × 25 | UCI source; one-hot encode five suit fields; robust-scale five rank fields |
 | Spatial | 434,874 × 4 | 434,874 × 3 | UCI source; drop OSM identifier; robust scaling |
 
-The researcher confirmed UCI as the origin of the three local datasets. Exact
-source URLs and redistribution rights remain to be documented. Their `.npy`
-files stay local until that review is complete. To run the full matrix, provide
+The researcher confirmed UCI as the origin of the three local datasets. Their
+original records and UCI-stated CC BY 4.0 licenses are linked in
+`data/README.md`. The exact lineage of the local `.npy` files remains to be
+confirmed, so they stay out of Git. To run the full matrix, provide
 `household_cleaned.npy`, `poker_cleaned.npy`, and `spatial_cleaned.npy` in `data/`
 with the shapes above. The current Household preprocessing script does not
 recreate its cached array as written; Poker and Spatial transformations were
@@ -186,13 +187,14 @@ The results are descriptive evidence from six datasets and three seeds. BWTL
 is not uniformly best: three-start K-means++ has stronger aggregate quality
 ranks in the dedicated fairness study. The local MiniBatchKMeans centers used
 by the code need not equal exact means of their final assigned cells. The
-manuscript's centroid-based error proof therefore remains a point for review;
-the implementation and reported measurements are preserved.
+manuscript now gives a conditional bound valid for these fitted centers and
+states the sharper centroid bound only for exact cell means. The implementation
+and reported measurements are preserved.
 
 Additional reproduction limits: the current Household raw-data preprocessing
-script does not recreate its cached array as written; exact upstream URLs,
-dataset redistribution rights, an exact dependency lock, and an immutable Git
-commit for the recorded runs are not yet available. Filtered-study
+script does not recreate its cached array as written; local-array provenance,
+attribution and redistribution review, an exact dependency lock, and an
+immutable Git commit for the recorded runs are not yet available. Filtered-study
 `resolved_config.json` files list the unfiltered algorithms because they are
 written before command-line filters are applied; the CSV rows show what ran.
 
@@ -215,5 +217,6 @@ are outside the software license. Third-party packages retain their own
 licenses. Check the relevant rights before redistributing any non-code material.
 
 The experiments use NumPy, pandas, scikit-learn, and threadpoolctl, with
-dataset access through scikit-learn, OpenML, and UCI. Dataset redistribution
-and additional third-party attribution will be reviewed before publication.
+dataset access through scikit-learn, OpenML, and UCI. The three local datasets'
+UCI records state CC BY 4.0, but the exact local-array provenance and any
+additional third-party attribution still need review before redistribution.

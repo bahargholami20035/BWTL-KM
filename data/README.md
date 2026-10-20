@@ -19,7 +19,17 @@ Expected shapes and source settings are recorded in
 `../config.json` and validated before every run.
 
 The researcher identified UCI as the origin of the raw Household, Poker, and
-Spatial files. Exact download URLs and licensing details still need to be
-recorded. The raw-to-clean transformations for Poker and Spatial were checked
-against the existing arrays. The available Household preprocessing script does
-not reproduce its cached array as written.
+Spatial files. The original dataset records are:
+
+| Local array | Original UCI dataset record | License stated by UCI |
+| --- | --- | --- |
+| `household_cleaned.npy` | [Individual Household Electric Power Consumption](https://doi.org/10.24432/C58K54) | CC BY 4.0 |
+| `poker_cleaned.npy` | [Poker Hand](https://doi.org/10.24432/C5KW38) | CC BY 4.0 |
+| `spatial_cleaned.npy` | [3D Road Network (North Jutland, Denmark)](https://doi.org/10.24432/C5GP51) | CC BY 4.0 |
+
+These links identify the original datasets and their stated licenses; they do
+not establish the complete lineage of the local `.npy` arrays. The raw-to-clean
+transformations for Poker and Spatial were checked against the existing arrays.
+The available Household preprocessing script does not reproduce its cached
+array as written. Keep these arrays out of Git until their exact provenance is
+confirmed and attribution requirements are reviewed.
