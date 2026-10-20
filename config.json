@@ -1,0 +1,139 @@
+{
+  "data_dir": "data",
+  "output_dir": "results",
+  "stage_data_to_local_disk": false,
+  "datasets": [
+    "sklearn_covtype.npy",
+    "sklearn_kddcup99_10pct.npy",
+    "sklearn_skin_segmentation.npy",
+    "household_cleaned.npy",
+    "poker_cleaned.npy",
+    "spatial_cleaned.npy"
+  ],
+  "sklearn_datasets": {
+    "sklearn_covtype.npy": {
+      "loader": "fetch_covtype",
+      "description": "Forest Covertypes: 581,012 samples and 54 numeric features."
+    },
+    "sklearn_kddcup99_10pct.npy": {
+      "loader": "fetch_kddcup99",
+      "percent10": true,
+      "description": "KDD Cup 99 10% subset: 494,021 samples; the 38 numeric features are retained."
+    },
+    "sklearn_skin_segmentation.npy": {
+      "loader": "fetch_openml",
+      "data_id": 1502,
+      "description": "Skin Segmentation: 245,057 real samples represented by three B, G, and R color features; the class label is excluded."
+    }
+  },
+  "expected_shapes": {
+    "sklearn_covtype.npy": [581012, 54],
+    "sklearn_kddcup99_10pct.npy": [494021, 38],
+    "sklearn_skin_segmentation.npy": [245057, 3],
+    "household_cleaned.npy": [2049280, 9],
+    "poker_cleaned.npy": [1025010, 10],
+    "spatial_cleaned.npy": [434874, 4]
+  },
+  "preprocessing": {
+    "sklearn_covtype.npy": {
+      "expected_feature_count": 54,
+      "description": "All 54 numeric Forest Covertypes features; RobustScaler applied."
+    },
+    "sklearn_kddcup99_10pct.npy": {
+      "expected_feature_count": 38,
+      "description": "The 38 numeric KDD Cup 99 features; RobustScaler applied."
+    },
+    "sklearn_skin_segmentation.npy": {
+      "expected_feature_count": 3,
+      "description": "The three B, G, and R color features; the target label is excluded and RobustScaler is applied."
+    },
+    "household_cleaned.npy": {
+      "drop_columns": [0, 1],
+      "expected_feature_count": 7,
+      "description": "Drop Unix timestamp and the sequential row-index column; RobustScaler applied to the seven measurement features."
+    },
+    "poker_cleaned.npy": {
+      "categorical_columns": [0, 2, 4, 6, 8],
+      "categories": {
+        "0": [1, 2, 3, 4],
+        "2": [1, 2, 3, 4],
+        "4": [1, 2, 3, 4],
+        "6": [1, 2, 3, 4],
+        "8": [1, 2, 3, 4]
+      },
+      "expected_feature_count": 25,
+      "description": "One-hot encode the five nominal suit columns; RobustScaler applied to the five rank columns."
+    },
+    "spatial_cleaned.npy": {
+      "drop_columns": [0],
+      "expected_feature_count": 3,
+      "description": "Drop the OSM_ID identifier; RobustScaler applied to longitude, latitude, and altitude."
+    }
+  },
+  "k_values": [2, 3, 5, 10, 15],
+  "seeds": [42, 43, 44],
+  "algorithms": [
+    "kmeans_pp",
+    "kmeans_pp_ninit3",
+    "kmeans_random",
+    "minibatch_kmeans",
+    "parallel_batch_kmeans",
+    "bwtl_bs500",
+    "bwtl_bs250",
+    "bwtl_bs125",
+    "bwtl_unweighted_bs125",
+    "bwtl_nofullrefine_bs125",
+    "bwtl_unweighted_nofullrefine_bs125"
+  ],
+  "studies": {
+    "ablation": [
+      "bwtl_bs125",
+      "bwtl_unweighted_bs125",
+      "bwtl_nofullrefine_bs125",
+      "bwtl_unweighted_nofullrefine_bs125"
+    ],
+    "fairness": [
+      "kmeans_pp",
+      "kmeans_pp_ninit3",
+      "bwtl_bs125"
+    ]
+  },
+  "silhouette_sample_size": 10000,
+  "num_workers": 3,
+  "blas_threads": 1,
+  "kmeans": {
+    "n_init": 1,
+    "max_iter": 300,
+    "tol": 0.0001
+  },
+  "minibatch": {
+    "batch_size": 1024,
+    "n_init": "auto",
+    "max_iter": 100,
+    "tol": 0.0,
+    "max_no_improvement": 10,
+    "reassignment_ratio": 0.01
+  },
+  "parallel_batch": {
+    "confidence_constant": 1.27359,
+    "error_tolerance": 0.08,
+    "local_n_init": 1,
+    "final_n_init": 1,
+    "local_max_iter": 100
+  },
+  "bwtl": {
+    "num_chunks": 3,
+    "representative_budgets": [500, 250, 125],
+    "local_minibatch_threshold": 5000,
+    "local_minibatch_size": 2048,
+    "local_n_init": 4,
+    "local_max_iter": 100,
+    "local_tol": 0.0,
+    "local_max_no_improvement": 10,
+    "local_reassignment_ratio": 0.01,
+    "meta_n_init": 10,
+    "meta_max_iter": 300,
+    "final_max_iter": 300,
+    "tol": 0.0001
+  }
+}

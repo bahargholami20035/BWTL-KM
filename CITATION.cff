@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata in this file. A manuscript citation will be added after publication."
+type: software
+title: "BWTL-KM: Budgeted Weighted Two-Level Initialization for Large-Scale K-Means Clustering"
+authors:
+  - family-names: "Gholami Ghahderijani"
+    given-names: "Fatemeh"

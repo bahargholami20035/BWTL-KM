@@ -1,0 +1,28 @@
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Dataset arrays stay local until redistribution rights are established.
+data/*.npy
+data/.sklearn_cache/
+
+# Keep measured CSV results; omit machine-specific and temporary artifacts.
+results/**/*.json
+results/logs/
+results/smoke_test/
+results/notebook_checks/
+results/reproductions/
+tmp_validation/
+
+# LaTeX build products are regenerated from paper/BWTL_KM_report.tex.
+output/
+paper/*.aux
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+
+# Local literature lookup cache.
+openalex_bradley.json
