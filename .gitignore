@@ -9,6 +9,7 @@ data/.sklearn_cache/
 
 # Keep measured CSV results; omit machine-specific and temporary artifacts.
 results/**/*.json
+!results/data_manifest.json
 results/logs/
 results/smoke_test/
 results/notebook_checks/

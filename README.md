@@ -201,11 +201,12 @@ written before command-line filters are applied; the CSV rows show what ran.
 ## Manuscript, citation, and acknowledgments
 
 The manuscript source is in `paper/BWTL_KM_report.tex`; the compiled version
-is `paper/BWTL_KM_report.pdf`. Add an arXiv link and final bibliographic
-citation after publication. `CITATION.cff` records Fatemeh Gholami
-Ghahderijani as the sole author of this software; it does not yet claim a
-published paper, DOI, or arXiv identifier. The manuscript thanks Najmeh
-Hoseini Monjezi for supervision, feedback, and literature suggestions.
+is `paper/BWTL_KM_report.pdf`. Its complete-results appendix is generated from
+`results/summary_mean_std.csv` by running
+`python scripts/generate_full_results_table.py`. Add an arXiv link and final
+bibliographic citation after publication. `CITATION.cff` records Fatemeh
+Gholami Ghahderijani as the sole author of this software; it does not yet claim
+a published paper, DOI, or arXiv identifier.
 
 ## License and content scope
 

@@ -1,0 +1,288 @@
+{
+  "sklearn_covtype.npy": {
+    "source": "data/sklearn_covtype.npy",
+    "bytes": 125498720,
+    "sha256": "cb4eab76306a67841743f02db1633efbcd813baf6610f7598438270e6fea88af",
+    "origin": {
+      "provider": "scikit-learn",
+      "loader": "fetch_covtype",
+      "description": "Forest Covertypes: 581,012 samples and 54 numeric features.",
+      "cache_hit": true
+    },
+    "preprocessing": {
+      "raw_feature_count": 54,
+      "processed_feature_count": 54,
+      "dropped_columns_zero_based": [],
+      "numeric_columns_zero_based": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53
+      ],
+      "categorical_columns_zero_based": [],
+      "one_hot_categories": {},
+      "description": "All 54 numeric Forest Covertypes features; RobustScaler applied."
+    },
+    "processed_shape": [
+      581012,
+      54
+    ]
+  },
+  "sklearn_kddcup99_10pct.npy": {
+    "source": "data/sklearn_kddcup99_10pct.npy",
+    "bytes": 75091320,
+    "sha256": "1b1dac6156267fd0fd2d64cb0e299de6c1e22c4aded6319a4e80747184f0d008",
+    "origin": {
+      "provider": "scikit-learn",
+      "loader": "fetch_kddcup99",
+      "percent10": true,
+      "description": "KDD Cup 99 10% subset: 494,021 samples; the 38 numeric features are retained.",
+      "cache_hit": true
+    },
+    "preprocessing": {
+      "raw_feature_count": 38,
+      "processed_feature_count": 38,
+      "dropped_columns_zero_based": [],
+      "numeric_columns_zero_based": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37
+      ],
+      "categorical_columns_zero_based": [],
+      "one_hot_categories": {},
+      "description": "The 38 numeric KDD Cup 99 features; RobustScaler applied."
+    },
+    "processed_shape": [
+      494021,
+      38
+    ]
+  },
+  "sklearn_skin_segmentation.npy": {
+    "source": "data/sklearn_skin_segmentation.npy",
+    "bytes": 2940812,
+    "sha256": "73dcb66668e4da6fb3a6fc1c09ac2dda7e653bd01d2e8fa6bec606b4b8d6b97f",
+    "origin": {
+      "provider": "scikit-learn",
+      "loader": "fetch_openml",
+      "data_id": 1502,
+      "description": "Skin Segmentation: 245,057 real samples represented by three B, G, and R color features; the class label is excluded.",
+      "cache_hit": true
+    },
+    "preprocessing": {
+      "raw_feature_count": 3,
+      "processed_feature_count": 3,
+      "dropped_columns_zero_based": [],
+      "numeric_columns_zero_based": [
+        0,
+        1,
+        2
+      ],
+      "categorical_columns_zero_based": [],
+      "one_hot_categories": {},
+      "description": "The three B, G, and R color features; the target label is excluded and RobustScaler is applied."
+    },
+    "processed_shape": [
+      245057,
+      3
+    ]
+  },
+  "household_cleaned.npy": {
+    "source": "data/household_cleaned.npy",
+    "bytes": 73774208,
+    "sha256": "fcd7c270fc6f3266a2e9ee7b42f13d741b3508661cd51254fd9afc2376096f2c",
+    "preprocessing": {
+      "raw_feature_count": 9,
+      "processed_feature_count": 7,
+      "dropped_columns_zero_based": [
+        0,
+        1
+      ],
+      "numeric_columns_zero_based": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "categorical_columns_zero_based": [],
+      "one_hot_categories": {},
+      "description": "Drop Unix timestamp and the sequential row-index column; RobustScaler applied to the seven measurement features."
+    },
+    "processed_shape": [
+      2049280,
+      7
+    ]
+  },
+  "poker_cleaned.npy": {
+    "source": "data/poker_cleaned.npy",
+    "bytes": 41000528,
+    "sha256": "1e5e23663c85e9be935c0413161cf276b6cf0592c5963179c1de2867d3260c86",
+    "preprocessing": {
+      "raw_feature_count": 10,
+      "processed_feature_count": 25,
+      "dropped_columns_zero_based": [],
+      "numeric_columns_zero_based": [
+        1,
+        3,
+        5,
+        7,
+        9
+      ],
+      "categorical_columns_zero_based": [
+        0,
+        2,
+        4,
+        6,
+        8
+      ],
+      "one_hot_categories": {
+        "0": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "2": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "4": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "6": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "8": [
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ]
+      },
+      "description": "One-hot encode the five nominal suit columns; RobustScaler applied to the five rank columns."
+    },
+    "processed_shape": [
+      1025010,
+      25
+    ]
+  },
+  "spatial_cleaned.npy": {
+    "source": "data/spatial_cleaned.npy",
+    "bytes": 6958112,
+    "sha256": "f65800282b906b61c28e22984efacb868500bec271ae4293cd4a8f7f5e47f4ee",
+    "preprocessing": {
+      "raw_feature_count": 4,
+      "processed_feature_count": 3,
+      "dropped_columns_zero_based": [
+        0
+      ],
+      "numeric_columns_zero_based": [
+        1,
+        2,
+        3
+      ],
+      "categorical_columns_zero_based": [],
+      "one_hot_categories": {},
+      "description": "Drop the OSM_ID identifier; RobustScaler applied to longitude, latitude, and altitude."
+    },
+    "processed_shape": [
+      434874,
+      3
+    ]
+  }
+}

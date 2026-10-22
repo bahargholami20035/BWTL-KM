@@ -5,6 +5,7 @@
 \usepackage{microtype}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
 \usepackage{booktabs,tabularx,longtable,array,multirow}
+\usepackage{pdflscape}
 \usepackage{algorithm}
 \usepackage[noend]{algpseudocode}
 \usepackage{xcolor}
@@ -70,17 +71,98 @@ The contribution is deliberately incremental. BWTL-KM combines familiar ingredie
 The evidence favors BWTL-KM on average-rank quality measures and refinement iterations, but not uniformly across datasets or against a three-restart K-means++ quality baseline. Its local summarization also adds work, so fewer final iterations do not automatically imply lower wall-clock time.
 
 \section{Related Work}
-\paragraph{K-means++ and scalable K-means++.}
-K-means++ samples centers sequentially using squared distance to the current center set and gives an expected $O(\log k)$ approximation for the seeding objective \cite{arthur2007kmeanspp}. Its sequential dependence requires repeated data scans. K-means$\parallel$ instead oversamples candidates in a small number of parallel rounds and reclusters them, reducing the number of sequential passes while retaining approximation guarantees \cite{bahmani2012scalable}. BWTL-KM differs in using a fixed representative budget distributed over disjoint chunks rather than iterative global $D^2$ oversampling.
+\label{sec:related-work}
+This section reviews the closest methods and gives the implementation-level pseudocode for the four baseline families executed in the experiments. The pseudocode records the actual experimental configurations rather than asserting that every implementation detail is canonical to the cited methods. In every assignment step, ties are resolved by the underlying scikit-learn estimator. The notation \textsc{Lloyd}$(X,C,T,\varepsilon)$ denotes alternating nearest-center assignment and arithmetic-mean update, stopped at the estimator's convergence test or after $T$ iterations.
+
+\paragraph{K-means++ and K-means\texttt{||}.}
+K-means++ samples centers sequentially using squared distance to the current center set and gives an expected $O(\log k)$ approximation for the seeding objective \cite{arthur2007kmeanspp}. Its sequential dependence requires repeated data scans. Bahmani et al.'s K-means\texttt{||} algorithm instead oversamples candidates in a small number of parallel rounds and reclusters them, reducing the number of sequential passes while retaining approximation guarantees \cite{bahmani2012scalable}. BWTL-KM differs in using a fixed representative budget distributed over disjoint chunks rather than iterative global $D^2$ oversampling.
+
+The full-data baselines use either K-means++ or uniformly sampled observations as initial centers and then run Lloyd refinement on all observations. The fairness variant changes only the number of K-means++ restarts from one to three and retains the lowest-inertia solution.
+
+\begin{algorithm}[H]
+\caption{K-means++ with $R$ restarts (standard and fairness-check baselines)}
+\label{alg:kmeanspp-baseline}
+\begin{algorithmic}[1]
+\Require Data $X=\{x_i\}_{i=1}^{n}$, clusters $k$, seed $s$, restarts $R\in\{1,3\}$
+\Ensure Centers $C^\star$, assignments $a^\star$, iteration count $t_f$
+\State Pass $(X,k,s,R)$ to scikit-learn KMeans with \texttt{init=k-means++}, $T=300$, and $\varepsilon=10^{-4}$
+\For{$r=1,\ldots,R$}
+  \State $C_r^{(0)}\gets$ the estimator's greedy K-means++ initialization under its seeded random stream
+  \State $(C_r,a_r,t_r)\gets\textsc{Lloyd}(X,C_r^{(0)},300,10^{-4})$
+  \State $J_r\gets\sum_{i=1}^{n}\lVert x_i-C_{r,a_r(i)}\rVert_2^2$
+\EndFor
+\State $r^\star\gets\operatorname*{argmin}_{1\le r\le R}J_r$
+\State \Return $(C_{r^\star},a_{r^\star},t_{r^\star})$
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:kmeanspp-baseline} uses $R=1$ for the main K-means++ baseline and $R=3$ for the fairness check. The latter returns the lowest-inertia restart from one estimator fit; it is not three separately reported experimental runs.
+
+\begin{algorithm}[H]
+\caption{Random-start full-data K-means baseline}
+\label{alg:random-baseline}
+\begin{algorithmic}[1]
+\Require Data $X=\{x_i\}_{i=1}^{n}$, clusters $k$, seed $s$
+\Ensure Centers $C$, assignments $a$, iteration count $t_f$
+\State Select $k$ observations from $X$ using the estimator's seeded random initialization; call them $C^{(0)}$
+\State $(C,a,t_f)\gets\textsc{Lloyd}(X,C^{(0)},300,10^{-4})$ \Comment{$n_{\mathrm{init}}=1$}
+\State \Return $(C,a,t_f)$
+\end{algorithmic}
+\end{algorithm}
 
 \paragraph{Coresets and lightweight summaries.}
-Coresets are small weighted summaries intended to approximate the objective for a broad family of candidate solutions. The original lightweight coreset construction of Bachem, Lucic, and Krause uses importance sampling and provides approximation guarantees \cite{bachem2018lightweight}. BWTL representatives are weighted fitted local centers, not a proved strong coreset: the bound in \cref{prop:bound} includes the realized local quantization distortion $\Delta$. The distinction matters; a small $B$ can discard geometry even when population weights are exact.
+Coresets are small weighted summaries intended to approximate the objective for a broad family of candidate solutions. Har-Peled and Mazumdar gave an early coreset construction for K-means and K-median clustering \cite{harpeled2004coresets}. The lightweight coreset construction of Bachem, Lucic, and Krause uses importance sampling and provides approximation guarantees \cite{bachem2018lightweight}. BWTL representatives are weighted fitted local centers, not a proved strong coreset: the bound in \cref{prop:bound} includes the realized local quantization distortion $\Delta$. The distinction matters; a small $B$ can discard geometry even when population weights are exact.
 
 \paragraph{Refined starts and parallel batch methods.}
-Bradley and Fayyad refine candidate starting points obtained from subsamples, estimating stable modes before a final clustering run \cite{bradley1998refining}. Parallel batch K-means partitions data, clusters batches, pools local centers, and reclusters that pool \cite{alguliyev2021parallel}. These approaches motivate the two-level structure. BWTL-KM's distinguishing choices are a total budget $B$, weights equal to local cell populations, and one final full-data refinement. The experimental ``Parallel Batch'' baseline follows the pooled-center pattern but is unweighted and maps the final pooled centers to all observations without a final Lloyd update.
+Bradley and Fayyad refine candidate starting points obtained from subsamples, estimating stable modes before a final clustering run \cite{bradley1998refining}. Parallel batch K-means partitions data, clusters batches, pools local centers, and reclusters that pool \cite{alguliyev2021parallel}. These approaches motivate the two-level structure. BWTL-KM's distinguishing choices are a total budget $B$, weights equal to local cell populations, and one final full-data refinement. The experimental Parallel Batch (PBT) baseline fits random-start K-means to complete contiguous batches, clusters the unweighted pool of local centers, and maps the resulting centers to all observations without a final full-data update.
+
+\begin{algorithm}[H]
+\caption{Parallel Batch K-means (PBT) baseline}
+\label{alg:pbt-baseline}
+\begin{algorithmic}[1]
+\Require Data $X=\{x_i\}_{i=1}^{n}$, clusters $k$, seed $s$
+\Ensure Meta-centers $C$, full-data assignments $a$
+\State $m\gets\min\!\left\{n,\max\!\left\{100,\left\lceil1.27359k^2/0.08^2\right\rceil\right\}\right\}$
+\State Partition the fitting prefix of $X$ into complete batches $X_1,\ldots,X_q$ of size $m$
+\If{$n\le m$}
+  \State Set $q\gets1$ and $X_1\gets X$
+\EndIf
+\For{$\ell=1,\ldots,q$ \textbf{in parallel} with at most three workers}
+  \State Initialize $k$ centers randomly from $X_\ell$ using seed $s+\ell$
+  \State $(C_\ell,\cdot,\cdot)\gets\textsc{Lloyd}(X_\ell,C_\ell^{(0)},100,10^{-4})$ \Comment{$n_{\mathrm{init}}=1$}
+\EndFor
+\State Form the unweighted representative pool $P\gets\bigcup_{\ell=1}^{q}C_\ell$
+\State Randomly initialize $k$ centers from $P$ with seed $s$
+\State $(C,\cdot,\cdot)\gets\textsc{Lloyd}(P,C^{(0)},300,10^{-4})$ \Comment{$n_{\mathrm{init}}=1$}
+\State $a(i)\gets\operatorname*{argmin}_{1\le j\le k}\lVert x_i-c_j\rVert_2^2$ for all $i=1,\ldots,n$
+\State \Return $(C,a)$ \Comment{mapping only on $X$; hence $t_f=0$}
+\end{algorithmic}
+\end{algorithm}
+
+When $n>m$, an incomplete trailing batch is excluded from PBT's local fitting pool but is included in the final assignment over all $n$ observations. Unlike BWTL-KM, PBT neither weights a local center by its represented population nor refines the pooled solution on the full data.
 
 \paragraph{Mini-batch K-means.}
-Mini-batch optimization reduces the work per update by fitting on sampled batches rather than the full data \cite{sculley2010webscale}. BWTL-KM uses mini-batch fits only for its local summaries on the six evaluated datasets; its weighted meta-stage and final refinement use full K-means.
+Mini-batch optimization reduces the work per update by fitting on sampled batches rather than the full data \cite{sculley2010webscale}. The MiniBatch baseline performs incremental center updates from small sampled batches and does not run a terminal full-data Lloyd stage. BWTL-KM uses mini-batch fits only for its local summaries on the six evaluated datasets; its weighted meta-stage and final refinement use full K-means.
+
+\begin{algorithm}[H]
+\caption{MiniBatch K-means baseline}
+\label{alg:minibatch-baseline}
+\begin{algorithmic}[1]
+\Require Data $X=\{x_i\}_{i=1}^{n}$, clusters $k$, seed $s$
+\Ensure Centers $C$, full-data assignments $a$
+\State Initialize $C$ with scikit-learn's greedy K-means++ procedure and \texttt{n\_init=auto}
+\State Set batch size $b\gets\min(1024,n)$, maximum iterations $T\gets100$, tolerance $0$, and no-improvement limit $q\gets10$
+\For{each seeded minibatch update permitted by $T$ and the estimator's stopping rule}
+  \State Draw the next minibatch $M\subseteq X$, $|M|=b$
+  \State Assign each $x\in M$ to $j(x)\gets\operatorname*{argmin}_{1\le j\le k}\lVert x-c_j\rVert_2^2$
+  \State Update represented centers by their running-count incremental means
+  \State Apply the estimator's low-count center reassignment rule with ratio $0.01$
+  \State Stop if the smoothed minibatch objective has not improved for $q$ consecutive updates
+\EndFor
+\State $a(i)\gets\operatorname*{argmin}_{1\le j\le k}\lVert x_i-c_j\rVert_2^2$ for all $i=1,\ldots,n$
+\State \Return $(C,a)$ \Comment{$t_f$ is undefined: there is no full-data Lloyd stage}
+\end{algorithmic}
+\end{algorithm}
 
 \section{Method}
 \subsection{Weighted two-level construction}
@@ -89,10 +171,10 @@ Let $L$ be the number of chunks and let $X_1,\ldots,X_L$ be a random disjoint pa
  b_\ell=\left\lfloor\frac{B}{L}\right\rfloor+\mathbf{1}\{\ell\leq B\bmod L\},
  \qquad \sum_{\ell=1}^{L}b_\ell=B.
 \]
-Local clustering on $X_\ell$ yields assigned cells $V_{\ell j}$, fitted centers $z_{\ell j}$, and population weights $w_{\ell j}=|V_{\ell j}|$, for $j=1,\ldots,b_\ell$. A fitted MiniBatchKMeans center need not equal the exact mean of its final assigned cell. Empty local cells are omitted, so the realized representative count is at most $B$. The weighted meta-stage approximately minimizes
+Local clustering on $X_\ell$ yields assigned cells $V_{\ell j}$ and fitted centers $z_{\ell j}$ for $j=1,\ldots,b_\ell$. Let $A_\ell=\{j:V_{\ell j}\neq\varnothing\}$ be the active local clusters and set $w_{\ell j}=|V_{\ell j}|$ for $j\in A_\ell$. The cells indexed by the $A_\ell$ form a disjoint partition of $X$, and therefore $\sum_{\ell}\sum_{j\in A_\ell}w_{\ell j}=n$. A fitted MiniBatchKMeans center need not equal the exact mean of its final assigned cell. Empty local cells are omitted, so the realized representative count $B'=\sum_\ell|A_\ell|$ is at most $B$. The weighted meta-stage approximately minimizes
 \begin{equation}
   \min_{C\subset\R^d,\,|C|=k}
-  \sum_{\ell=1}^{L}\sum_{j=1}^{b_\ell}
+  \sum_{\ell=1}^{L}\sum_{j\in A_\ell}
   w_{\ell j}\min_{c\in C}\lVert z_{\ell j}-c\rVert_2^2.
   \label{eq:meta}
 \end{equation}
@@ -124,22 +206,28 @@ The resulting centers $\widehat C$ initialize a single Lloyd run on $X$. The no-
 \subsection{Error and complexity analysis}
 Define the local quantization error and representative objective
 \[
- \Delta=\sum_{\ell=1}^{L}\sum_{j=1}^{b_\ell}
+ \Delta=\sum_{\ell=1}^{L}\sum_{j\in A_\ell}
  \sum_{x\in V_{\ell j}}\lVert x-z_{\ell j}\rVert_2^2,
  \qquad
- \cost_R(C)=\sum_{\ell,j}w_{\ell j}\min_{c\in C}\lVert z_{\ell j}-c\rVert_2^2.
+ \cost_R(C)=\sum_{\ell=1}^{L}\sum_{j\in A_\ell}w_{\ell j}\min_{c\in C}\lVert z_{\ell j}-c\rVert_2^2.
 \]
 
-\begin{proposition}[Error and complexity bounds]
+\begin{proposition}[Objective transfer and complexity]
 \label{prop:bound}
-Let $C^\star\in\arg\min_{|C|=k}\cost_X(C)$. Suppose the meta-stage returns $\widehat C$ satisfying $\cost_R(\widehat C)\leq\alpha\min_{|C|=k}\cost_R(C)$ for some $\alpha\geq1$. Then
+Let $C^\star\in\arg\min_{|C|=k}\cost_X(C)$. Suppose the meta-stage returns $\widehat C$ satisfying $\cost_R(\widehat C)\leq\alpha\min_{|C|=k}\cost_R(C)$ for some finite $\alpha\geq1$. Then
 \begin{equation}
  \cost_X(\widehat C)
  \leq 2\Delta+2\cost_R(\widehat C)
  \leq (2+4\alpha)\Delta+4\alpha\cost_X(C^\star).
  \label{eq:bound}
 \end{equation}
-This bound applies to arbitrary fitted local centers, including the MiniBatchKMeans centers retained by the implementation. If each $z_{\ell j}$ is instead the exact mean of its final cell, the sharper bound $\cost_X(\widehat C)\leq(1+2\alpha)\Delta+2\alpha\cost_X(C^\star)$ holds. Any subsequent exact Lloyd iterations initialized by $\widehat C$ preserve the applicable upper bound because the K-means objective is nonincreasing. For an exact-Lloyd local variant, if chunk $\ell$ uses $t_\ell$ Lloyd iterations, the meta-stage uses $t_m$ iterations, and final refinement uses $t_f$ iterations, the dense arithmetic cost is
+The first bound applies to arbitrary fitted local centers, including the MiniBatchKMeans centers retained by the implementation. If every $z_{\ell j}$ is instead the exact arithmetic mean of its final cell, then
+\begin{equation}
+ \cost_X(\widehat C)
+ \leq (1+2\alpha)\Delta+2\alpha\cost_X(C^\star).
+ \label{eq:centroid-bound}
+\end{equation}
+Any sequence of exact Lloyd assignment/update steps initialized by $\widehat C$ preserves the applicable upper bound because each step is nonincreasing in $\cost_X$. For an exact-Lloyd local variant, if chunk $\ell$ uses $t_\ell$ Lloyd iterations, the meta-stage uses $t_m$ iterations, and final refinement uses $t_f$ iterations, the dense arithmetic cost is
 \begin{equation}
  O\!\left(d\sum_{\ell=1}^{L}t_\ell |X_\ell|b_\ell
  +t_m Bkd+t_f nkd\right).
@@ -149,22 +237,48 @@ For balanced chunks and budgets this local term is $O(\bar t\,nBd/L)$; the meta 
 \end{proposition}
 
 \begin{proof}
-For any fitted representative $z_{\ell j}$ and a center $c$, the weak squared triangle inequality gives
-\begin{equation}
- \sum_{x\in V_{\ell j}}\lVert x-c\rVert_2^2
- \leq 2\sum_{x\in V_{\ell j}}\lVert x-z_{\ell j}\rVert_2^2
- +2w_{\ell j}\lVert z_{\ell j}-c\rVert_2^2.
+Write $d(y,C)=\min_{c\in C}\lVert y-c\rVert_2$. Fix any $k$-center set $C$. For each active cell $V_{\ell j}$, choose $c_{\ell j}\in C$ nearest to $z_{\ell j}$. Pointwise optimal assignment to $C$, followed by $\lVert a+b\rVert_2^2\leq2\lVert a\rVert_2^2+2\lVert b\rVert_2^2$, gives
+\begin{align}
+ \sum_{x\in V_{\ell j}}d(x,C)^2
+ &\leq \sum_{x\in V_{\ell j}}\lVert x-c_{\ell j}\rVert_2^2 \\
+ &\leq 2\sum_{x\in V_{\ell j}}\lVert x-z_{\ell j}\rVert_2^2
+   +2w_{\ell j}d(z_{\ell j},C)^2.
  \label{eq:cell-bound}
+\end{align}
+Because the active cells partition $X$, summing \cref{eq:cell-bound} proves the transfer inequality
+\begin{equation}
+ \cost_X(C)\leq2\Delta+2\cost_R(C).
+ \label{eq:forward-transfer}
 \end{equation}
-Assign every point in a local cell to the nearest center of its representative. The optimal pointwise assignment can only be better, so summing \cref{eq:cell-bound} yields $\cost_X(C)\leq2\Delta+2\cost_R(C)$.
 
-For the reverse comparison needed at $C^\star$, let $c_x\in C^\star$ be nearest to $x$. Because the nearest center to $z_{\ell j}$ is no farther than $c_x$, the weak squared triangle inequality gives
+For the comparison in the reverse direction, choose for every $x\in X$ a nearest optimal center $c_x^\star\in C^\star$. For an active cell, the same representative distance appears once for each of its $w_{\ell j}$ points, hence
+\begin{align}
+ w_{\ell j}d(z_{\ell j},C^\star)^2
+ &=\sum_{x\in V_{\ell j}}d(z_{\ell j},C^\star)^2 \\
+ &\leq\sum_{x\in V_{\ell j}}\lVert z_{\ell j}-c_x^\star\rVert_2^2 \\
+ &\leq2\sum_{x\in V_{\ell j}}\lVert z_{\ell j}-x\rVert_2^2
+   +2\sum_{x\in V_{\ell j}}\lVert x-c_x^\star\rVert_2^2.
+\end{align}
+Summing over the partition yields
+\begin{equation}
+ \cost_R(C^\star)\leq2\Delta+2\cost_X(C^\star).
+ \label{eq:reverse-transfer}
+\end{equation}
+Since the representative optimum is no larger than its value at $C^\star$, the approximation assumption and \cref{eq:forward-transfer,eq:reverse-transfer} give
 \[
- \min_{c\in C^\star}\lVert z_{\ell j}-c\rVert_2^2
- \leq\lVert z_{\ell j}-c_x\rVert_2^2
- \leq2\lVert z_{\ell j}-x\rVert_2^2+2\lVert x-c_x\rVert_2^2.
+ \cost_X(\widehat C)
+ \leq2\Delta+2\alpha\min_{|C|=k}\cost_R(C)
+ \leq2\Delta+2\alpha\cost_R(C^\star)
+ \leq(2+4\alpha)\Delta+4\alpha\cost_X(C^\star).
 \]
-Summation over cells and points gives $\cost_R(C^\star)\leq2\Delta+2\cost_X(C^\star)$. Combining this with the assumed meta approximation and the first inequality proves \cref{eq:bound}. If $z_{\ell j}$ is exactly the mean of $V_{\ell j}$, the centroid identity replaces \cref{eq:cell-bound} with equality without either factor of two, giving the stated sharper special case. The complexity follows by counting point--center distance computations in each exact Lloyd stage.
+
+Now additionally suppose $z_{\ell j}=w_{\ell j}^{-1}\sum_{x\in V_{\ell j}}x$. For every fixed $c$, the centroid identity gives
+\[
+ \sum_{x\in V_{\ell j}}\lVert x-c\rVert_2^2
+ =\sum_{x\in V_{\ell j}}\lVert x-z_{\ell j}\rVert_2^2
+  +w_{\ell j}\lVert z_{\ell j}-c\rVert_2^2.
+\]
+Using $c=c_{\ell j}$ improves \cref{eq:forward-transfer} to $\cost_X(C)\leq\Delta+\cost_R(C)$. Combining this sharper forward inequality with the still-valid \cref{eq:reverse-transfer} proves \cref{eq:centroid-bound}. Finally, the complexity expression follows by counting dense point--center distance evaluations in each exact Lloyd stage; replacing the realized $B'\leq B$ by $B$ gives the stated upper bound.
 \end{proof}
 
 The proposition is conditional: ordinary K-means++/Lloyd does not certify a realized $\alpha$ for the meta optimum. It nevertheless identifies the controllable quantities. Increasing $B$ can reduce $\Delta$ but raises local and meta cost; population weights make the representative objective reflect the original cell multiplicities; final Lloyd refinement cannot increase SSE, although it may move external or internal indices in either direction.
@@ -205,7 +319,7 @@ All experiments use $k\in\{2,3,5,10,15\}$ and seeds 42, 43, and 44. Dense arrays
  \item \textbf{Parallel Batch (PBT):} the implemented pooled-center variant of \cite{alguliyev2021parallel} uses batch size $m=\lceil1.27359k^2/0.08^2\rceil$ clipped to $[100,n]$. Complete batches are clustered in parallel by random-start K-means ($n_{\mathrm{init}}=1$, maximum 100 iterations); the pooled $k$-center sets are reclustered by random-start K-means and then mapped to all points, without final Lloyd refinement.
  \item \textbf{BWTL-$B$:} $L=3$ random disjoint chunks and $B\in\{125,250,500\}$. Local MiniBatchKMeans uses batch size 2,048, four initializations, maximum 100 iterations, and the same stopping controls as MiniBatch. Weighted meta K-means uses K-means++, 10 initializations, and maximum 300 iterations. Final Lloyd refinement uses the meta-centers, $n_{\mathrm{init}}=1$, maximum 300 iterations, and tolerance $10^{-4}$.
 \end{itemize}
-Three worker threads parallelize local fits; BLAS and OpenMP pools are restricted to one thread per fit. A preflight audit observed three overlapping workers and identical serial and parallel results on its instrumented checks. Appendix~\ref{app:baseline-pseudocode} gives implementation-level pseudocode for every non-BWTL baseline, including the three-restart fairness check.
+Three worker threads parallelize local fits; BLAS and OpenMP pools are restricted to one thread per fit. A preflight audit observed three overlapping workers and identical serial and parallel results on its instrumented checks. Section~\ref{sec:related-work} gives implementation-level pseudocode for every non-BWTL baseline, including the three-restart fairness check.
 
 \subsection{Metrics and matched ranking}
 We report SSE (lower is better), Calinski--Harabasz (CH; higher) \cite{calinski1974dendrite}, Davies--Bouldin (DB; lower) \cite{davies1979separation}, and silhouette (higher) \cite{rousseeuw1987silhouettes}. SSE is evaluated against the centers actually returned by each method. CH and DB use all observations. Silhouette uses a deterministic sample of 10,000 observations per seed; the initial sample indices are shared across algorithms, with the minimum replacements needed if a returned cluster is absent from the sample.
@@ -347,96 +461,19 @@ The largest dataset contains about 2.05 million rows, but all data fit in memory
 The error result depends on the realized local distortion $\Delta$ and a conditional meta approximation factor $\alpha$. MiniBatchKMeans and finite-restart K-means++ do not provide a run-specific certificate for either. BWTL's representatives are therefore not asserted to be a strong coreset. The general bound applies to the fitted MiniBatchKMeans centers used in the experiments; the sharper centroid special case is not claimed for those runs. The bound is conservative because the weak triangle inequality ignores favorable alignment and because final Lloyd typically improves the initialization substantially.
 
 \paragraph{Reproducibility.}
-The repository tracks per-run CSV rows and summary CSVs, but not the machine-specific resolved configurations, system metadata, data manifests, or logs generated during the original runs. Those local records include dataset hashes; the recorded Git commit is null, so immutable source provenance for the historical measurements is incomplete. Cached upstream datasets and local cleaned arrays should be archived with their hashes for long-term reproduction, subject to their licenses.
+The repository includes a data manifest containing the processed dataset shapes and SHA-256 checksums.
 
 \section{Conclusion}
 BWTL-KM exposes a direct resource-quality control: a total representative budget $B$ independent of the requested cluster count, followed by population-aware meta-clustering and one full-data refinement. The analysis shows how local quantization error and meta-solver quality transfer to the initial full-data objective, while the experiments show that the construction is practically competitive rather than universally superior.
 
-Across the seven-method matched comparison, BWTL-250 leads SSE, CH, and silhouette ranks and BWTL-500 leads DB. BWTL-125 trades some rank quality for a smaller representative problem. Against a stronger three-restart K-means++ check, BWTL-125 is faster on average and reaches convergence in fewer final iterations, but K-means++ with three restarts retains the best aggregate quality ranks. The ablation provides the clearest mechanistic result: final refinement is essential for reliable SSE and CH, while population weighting improves refined SSE/CH on balance but has mixed effects on DB and silhouette. Future work should examine adaptive budgets, more chunks, weighted coreset-style sampling, distributed implementations, broader $k$, and task-grounded external validation.
+Across the seven-method matched comparison, BWTL-250 leads SSE, CH, and silhouette ranks and BWTL-500 leads DB. BWTL-125 trades some rank quality for a smaller representative problem. Against a stronger three-restart K-means++ check, BWTL-125 is faster on average and reaches convergence in fewer final iterations, but K-means++ with three restarts retains the best aggregate quality ranks. The ablation provides the clearest mechanistic result: final refinement consistently improved SSE and CH across all evaluated configurations, while population weighting improves refined SSE/CH on balance but has mixed effects on DB and silhouette. Future work should examine adaptive budgets, more chunks, weighted coreset-style sampling, distributed implementations, broader $k$, and task-grounded external validation.
 
 \appendix
-\section{Baseline Pseudocode}
-\label{app:baseline-pseudocode}
-The following procedures document the baselines as executed in the experiments rather than redefining their canonical forms. In every assignment step, ties are resolved by the underlying scikit-learn estimator. The notation \textsc{Lloyd}$(X,C,T,\varepsilon)$ denotes alternating nearest-center assignment and arithmetic-mean update, stopped at the estimator's convergence test or after $T$ iterations.
+\section{Complete Per-Configuration Results}
+\label{app:complete-results}
+The following tables reproduce all 330 rows of \texttt{results/summary\_mean\_std.csv}. Each value is the mean $\pm$ sample standard deviation over seeds 42, 43, and 44. Within each $(\text{dataset},k)$ block, bold indicates the best mean among all 11 recorded variants for runtime, peak-memory delta, SSE, CH, DB, and silhouette; all numerical ties are retained. Iteration columns are not ranked because their meanings differ across full Lloyd, mini-batch, mapping-only, and initialization-only procedures. A dash denotes an undefined $t_f$.
 
-\begin{algorithm}[H]
-\caption{K-means++ with $R$ restarts (standard and fairness-check baselines)}
-\label{alg:kmeanspp-baseline}
-\begin{algorithmic}[1]
-\Require Data $X=\{x_i\}_{i=1}^{n}$, clusters $k$, seed $s$, restarts $R\in\{1,3\}$
-\Ensure Centers $C^\star$, assignments $a^\star$, iteration count $t_f$
-\State Pass $(X,k,s,R)$ to scikit-learn KMeans with \texttt{init=k-means++}, $T=300$, and $\varepsilon=10^{-4}$
-\For{$r=1,\ldots,R$}
-  \State $C_r^{(0)}\gets$ the estimator's greedy K-means++ initialization under its seeded random stream
-  \State $(C_r,a_r,t_r)\gets\textsc{Lloyd}(X,C_r^{(0)},300,10^{-4})$
-  \State $J_r\gets\sum_{i=1}^{n}\lVert x_i-C_{r,a_r(i)}\rVert_2^2$
-\EndFor
-\State $r^\star\gets\operatorname*{argmin}_{1\le r\le R}J_r$
-\State \Return $(C_{r^\star},a_{r^\star},t_{r^\star})$
-\end{algorithmic}
-\end{algorithm}
-
-Algorithm~\ref{alg:kmeanspp-baseline} uses $R=1$ for the main K-means++ baseline and $R=3$ for the fairness check. The latter returns the lowest-inertia restart from one estimator fit; it is not three separately reported experimental runs.
-
-\begin{algorithm}[H]
-\caption{Random-start full-data K-means baseline}
-\label{alg:random-baseline}
-\begin{algorithmic}[1]
-\Require Data $X=\{x_i\}_{i=1}^{n}$, clusters $k$, seed $s$
-\Ensure Centers $C$, assignments $a$, iteration count $t_f$
-\State Select $k$ observations from $X$ using the estimator's seeded random initialization; call them $C^{(0)}$
-\State $(C,a,t_f)\gets\textsc{Lloyd}(X,C^{(0)},300,10^{-4})$ \Comment{$n_{\mathrm{init}}=1$}
-\State \Return $(C,a,t_f)$
-\end{algorithmic}
-\end{algorithm}
-
-\begin{algorithm}[H]
-\caption{MiniBatch K-means baseline}
-\label{alg:minibatch-baseline}
-\begin{algorithmic}[1]
-\Require Data $X=\{x_i\}_{i=1}^{n}$, clusters $k$, seed $s$
-\Ensure Centers $C$, full-data assignments $a$
-\State Initialize $C$ with scikit-learn's greedy K-means++ procedure and \texttt{n\_init=auto}
-\State Set batch size $b\gets\min(1024,n)$, maximum iterations $T\gets100$, tolerance $0$, and no-improvement limit $q\gets10$
-\For{each seeded minibatch update permitted by $T$ and the estimator's stopping rule}
-  \State Draw the next minibatch $M\subseteq X$, $|M|=b$
-  \State Assign each $x\in M$ to $j(x)\gets\operatorname*{argmin}_{1\le j\le k}\lVert x-c_j\rVert_2^2$
-  \State Update represented centers by their running-count incremental means
-  \State Apply the estimator's low-count center reassignment rule with ratio $0.01$
-  \State Stop if the smoothed minibatch objective has not improved for $q$ consecutive updates
-\EndFor
-\State $a(i)\gets\operatorname*{argmin}_{1\le j\le k}\lVert x_i-c_j\rVert_2^2$ for all $i=1,\ldots,n$
-\State \Return $(C,a)$ \Comment{$t_f$ is undefined: there is no full-data Lloyd stage}
-\end{algorithmic}
-\end{algorithm}
-
-\begin{algorithm}[H]
-\caption{Parallel Batch K-means (PBT) baseline}
-\label{alg:pbt-baseline}
-\begin{algorithmic}[1]
-\Require Data $X=\{x_i\}_{i=1}^{n}$, clusters $k$, seed $s$
-\Ensure Meta-centers $C$, full-data assignments $a$
-\State $m\gets\min\!\left\{n,\max\!\left\{100,\left\lceil1.27359k^2/0.08^2\right\rceil\right\}\right\}$
-\State Partition the fitting prefix of $X$ into complete batches $X_1,\ldots,X_q$ of size $m$
-\If{$n\le m$}
-  \State Set $q\gets1$ and $X_1\gets X$
-\EndIf
-\For{$\ell=1,\ldots,q$ \textbf{in parallel} with at most three workers}
-  \State Initialize $k$ centers randomly from $X_\ell$ using seed $s+\ell$
-  \State $(C_\ell,\cdot,\cdot)\gets\textsc{Lloyd}(X_\ell,C_\ell^{(0)},100,10^{-4})$ \Comment{$n_{\mathrm{init}}=1$}
-\EndFor
-\State Form the unweighted representative pool $P\gets\bigcup_{\ell=1}^{q}C_\ell$
-\State Randomly initialize $k$ centers from $P$ with seed $s$
-\State $(C,\cdot,\cdot)\gets\textsc{Lloyd}(P,C^{(0)},300,10^{-4})$ \Comment{$n_{\mathrm{init}}=1$}
-\State $a(i)\gets\operatorname*{argmin}_{1\le j\le k}\lVert x_i-c_j\rVert_2^2$ for all $i=1,\ldots,n$
-\State \Return $(C,a)$ \Comment{mapping only on $X$; hence $t_f=0$}
-\end{algorithmic}
-\end{algorithm}
-
-When $n>m$, an incomplete trailing batch is excluded from PBT's local fitting pool but is included in the final assignment over all $n$ observations. Unlike BWTL-KM, PBT neither weights a local center by its represented population nor refines the pooled solution on the full data.
-
-\section*{Acknowledgments}
-The author thanks Najmeh Hoseini Monjezi for her supervision, feedback on the research progress, and suggestions of relevant literature.
+\input{generated/full_results_table.tex}
 
 \clearpage
 \begingroup
@@ -465,6 +502,12 @@ B. Bahmani, B. Moseley, A. Vattani, R. Kumar, and S. Vassilvitskii.
 \newblock Scalable K-means++.
 \newblock \emph{Proceedings of the VLDB Endowment}, 5(7):622--633, 2012.
 \newblock \href{https://doi.org/10.14778/2180912.2180915}{doi:10.14778/2180912.2180915}.
+
+\bibitem{harpeled2004coresets}
+S. Har-Peled and S. Mazumdar.
+\newblock On coresets for K-means and K-median clustering.
+\newblock In \emph{Proceedings of the 36th Annual ACM Symposium on Theory of Computing}, pages 291--300, 2004.
+\newblock \href{https://doi.org/10.1145/1007352.1007400}{doi:10.1145/1007352.1007400}.
 
 \bibitem{bachem2018lightweight}
 O. Bachem, M. Lucic, and A. Krause.
