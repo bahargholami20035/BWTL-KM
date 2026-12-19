@@ -27,9 +27,10 @@ local fits use `MiniBatchKMeans`; meta-clustering and final refinement use full
 
 ## Datasets
 
-The runner expects these `.npy` arrays in `data/`. The first three are fetched
-and cached automatically on first use, which requires internet access. The
-last three are local cleaned arrays and are not generated automatically.
+The runner expects these `.npy` arrays in `data/`. They are distributed through
+Git LFS. The first three can also be fetched and cached automatically on first
+use, which requires internet access. The last three are not generated
+automatically.
 
 | Dataset | Raw shape | Used shape | Source and experiment preprocessing |
 | --- | ---: | ---: | --- |
@@ -40,14 +41,10 @@ last three are local cleaned arrays and are not generated automatically.
 | Poker | 1,025,010 × 10 | 1,025,010 × 25 | UCI source; one-hot encode five suit fields; robust-scale five rank fields |
 | Spatial | 434,874 × 4 | 434,874 × 3 | UCI source; drop OSM identifier; robust scaling |
 
-The researcher confirmed UCI as the origin of the three local datasets. Their
-original records and UCI-stated CC BY 4.0 licenses are linked in
-`data/README.md`. The exact lineage of the local `.npy` files remains to be
-confirmed, so they stay out of Git. To run the full matrix, provide
-`household_cleaned.npy`, `poker_cleaned.npy`, and `spatial_cleaned.npy` in `data/`
-with the shapes above. The current Household preprocessing script does not
-recreate its cached array as written; Poker and Spatial transformations were
-independently checked against their raw files. See `data/README.md`.
+The `.npy` files contain the unscaled inputs; the runner applies the listed
+preprocessing. Use `git lfs pull` after cloning to download them. Source
+attributions, licenses, hashes, and the remaining Household provenance caveat
+are documented in `data/README.md`.
 
 ## Installation and quick start
 

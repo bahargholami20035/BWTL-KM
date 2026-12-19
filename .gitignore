@@ -3,8 +3,6 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 
-# Dataset arrays stay local until redistribution rights are established.
-data/*.npy
 data/.sklearn_cache/
 
 # Keep measured CSV results; omit machine-specific and temporary artifacts.
