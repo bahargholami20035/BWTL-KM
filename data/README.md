@@ -38,6 +38,14 @@ Credit and license terms for each original dataset follow.
 
 The cached arrays match their expected shapes and recorded hashes. Their field
 values were also checked against the feature definitions. Poker and Spatial
-were previously checked against their raw source files. The available
-Household preprocessing script does not reproduce its cached array as written;
-the exact construction history of that local array is therefore unverified.
+were previously checked against their raw source files.
+
+For Household, the researcher confirmed that rows with missing measurements
+were removed. The [UCI source](https://doi.org/10.24432/C58K54) has 2,075,259
+rows; a [published analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC13507100/)
+reports 25,979 rows with missing measurements. Removing that number leaves
+2,049,280 rows, matching this array. The local
+array contains no NaN or infinite values, and its row-index column runs from
+0 through 2,049,279. The available raw-data preprocessing script does not
+reproduce the cached array byte-for-byte as written, so this count and the
+researcher's confirmation do not establish its exact construction history.

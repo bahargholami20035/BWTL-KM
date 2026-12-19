@@ -43,8 +43,8 @@ automatically.
 
 The `.npy` files contain the unscaled inputs; the runner applies the listed
 preprocessing. Use `git lfs pull` after cloning to download them. Source
-attributions, licenses, hashes, and the remaining Household provenance caveat
-are documented in `data/README.md`.
+attributions, licenses, hashes, and the Household missing-row accounting are
+documented in `data/README.md`.
 
 ## Installation and quick start
 
@@ -189,9 +189,10 @@ states the sharper centroid bound only for exact cell means. The implementation
 and reported measurements are preserved.
 
 Additional reproduction limits: the current Household raw-data preprocessing
-script does not recreate its cached array as written; local-array provenance,
-attribution and redistribution review, an exact dependency lock, and an
-immutable Git commit for the recorded runs are not yet available. Filtered-study
+script does not recreate its cached array as written, although the researcher
+confirmed that its 25,979 removed rows had missing measurements. An exact
+dependency lock and an immutable Git commit for the recorded runs are not yet
+available. Filtered-study
 `resolved_config.json` files list the unfiltered algorithms because they are
 written before command-line filters are applied; the CSV rows show what ran.
 
